@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경우의 수 — 직접 세보는 과제</title>
+<style>
+  :root {
+    --navy:#1B3D6F; --navy-deep:#0F264D; --navy-soft:#5A78A8; --navy-pale:#E8EDF5;
+    --gray-bg:#F6F7F9; --gray-line:#E2E5EA; --gray-soft:#B6BBC4; --gray-text:#6B7280;
+    --gray-deep:#3A3F47; --white:#FFFFFF; --warn:#B5483F; --ok:#2A7A4F;
+    --hint:#8A6D1F; --hint-bg:#FBF4DD;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body {
+    font-family:'맑은 고딕','Malgun Gothic',-apple-system,sans-serif;
+    background:var(--gray-bg); color:var(--navy-deep);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  button,input,select { font-family:inherit; }
+  button { cursor:pointer; }
+
+  header {
+    background:var(--white); border-bottom:1px solid var(--gray-line);
+    padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:10;
+  }
+  .brand {
+    font-size:17px; font-weight:800; color:var(--navy); letter-spacing:-0.3px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .brand::before { content:''; display:inline-block; width:3px; height:18px;
+    background:var(--navy); border-radius:1.5px; }
+  .btn-icon {
+    background:transparent; border:1px solid var(--gray-line); border-radius:6px;
+    padding:6px 12px; color:var(--gray-text); font-size:12px; transition:all .15s;
+  }
+  .btn-icon:hover { color:var(--navy); border-color:var(--navy); }
+
+  .container { max-width:1180px; margin:0 auto; padding:40px 28px 100px; }
+
+  /* ===== HOME ===== */
+  .home-head { margin-bottom:28px; }
+  .home-head .eyebrow {
+    font-size:12px; color:var(--navy-soft); letter-spacing:2px; font-weight:700; margin-bottom:8px;
+  }
+  .home-head h2 { font-size:28px; font-weight:800; letter-spacing:-0.7px; margin-bottom:10px; }
+  .home-head p { color:var(--gray-text); font-size:14.5px; line-height:1.7; max-width:760px; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  @media (max-width:680px){ .grid { grid-template-columns:1fr; } }
+  .card {
+    background:var(--white); border:1px solid var(--gray-line); border-radius:12px;
+    padding:22px 22px; cursor:pointer; transition:all .15s; display:flex; flex-direction:column; gap:8px;
+  }
+  .card:hover { border-color:var(--navy); transform:translateY(-2px); box-shadow:0 6px 16px rgba(27,61,111,.08); }
+  .card .num { font-size:11px; color:var(--navy-soft); font-weight:800; letter-spacing:1.5px; }
+  .card .ttl { font-size:18px; font-weight:800; letter-spacing:-0.3px; }
+  .card .meta { font-size:13px; color:var(--gray-text); line-height:1.5; }
+  .card .foot {
+    margin-top:6px; padding-top:12px; border-top:1px dashed var(--gray-line);
+    display:flex; align-items:center; justify-content:space-between; font-size:12.5px;
+  }
+  .card .found { color:var(--gray-text); font-weight:600; }
+  .card .found b { color:var(--navy); }
+  .card .arrow { color:var(--navy); font-weight:800; font-size:16px; }
+
+  /* ===== PROBLEM ===== */
+  .problem-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; }
+  .problem-tag { font-size:12px; color:var(--navy-soft); letter-spacing:2px; font-weight:700; }
+  .problem-progress { font-size:13px; color:var(--gray-text); }
+  .problem-progress b { color:var(--navy); font-weight:800; }
+  h2.problem-title { font-size:26px; letter-spacing:-0.6px; font-weight:800; margin-bottom:14px; }
+  .problem-desc {
+    font-size:14.5px; color:var(--gray-deep); line-height:1.8; margin-bottom:16px;
+    background:var(--white); border:1px solid var(--gray-line); border-left:3px solid var(--navy);
+    padding:16px 20px 16px 22px; border-radius:8px;
+  }
+  .problem-desc .cond { font-weight:700; color:var(--navy-deep); }
+  .problem-desc ol { margin:12px 0 4px 20px; }
+  .problem-desc ol li { margin-bottom:7px; }
+  .problem-desc .submit {
+    margin-top:12px; padding-top:10px; border-top:1px dashed var(--gray-line);
+    font-size:13.5px; color:var(--gray-text);
+  }
+  .problem-desc .submit b { color:var(--navy); }
+
+  /* hint */
+  .hint-box { margin-bottom:26px; }
+  .hint-toggle {
+    background:var(--hint-bg); color:var(--hint); border:1px solid #E6D9A8;
+    border-radius:8px; padding:11px 16px; font-size:13.5px; font-weight:700; transition:all .15s;
+  }
+  .hint-toggle:hover { background:#F6ECC8; }
+  .hint-body {
+    margin-top:10px; background:var(--hint-bg); border:1px solid #E6D9A8; border-radius:8px;
+    padding:14px 18px; font-size:14px; line-height:1.75; color:#6B5414; display:none;
+  }
+  .hint-body.open { display:block; }
+  .hint-body b { color:#5A4310; }
+
+  .workspace { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .workspace { grid-template-columns:1fr; } }
+  .canvas-card, .gallery-card {
+    background:var(--white); border:1px solid var(--gray-line); border-radius:12px; padding:22px;
+  }
+  .gallery-card { align-self:start; position:sticky; top:80px; }
+  .gallery-head {
+    display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;
+    padding-bottom:12px; border-bottom:1px solid var(--gray-line);
+  }
+  .gallery-title { font-size:12px; font-weight:800; color:var(--gray-text); letter-spacing:1.5px; }
+  .gallery-count { font-size:26px; font-weight:900; color:var(--navy); line-height:1; }
+  .gallery-count .of { font-size:13px; color:var(--gray-soft); font-weight:600; margin-left:4px; }
+  .gallery-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:10px;
+    max-height:calc(100vh - 220px); overflow-y:auto; padding-right:4px;
+  }
+  .gallery-grid::-webkit-scrollbar { width:6px; }
+  .gallery-grid::-webkit-scrollbar-thumb { background:var(--gray-soft); border-radius:3px; }
+  .gallery-empty { grid-column:1/-1; text-align:center; color:var(--gray-soft); font-size:13px;
+    padding:40px 0; line-height:1.7; }
+  .canvas-stage {
+    background:var(--gray-bg); border:1px solid var(--gray-line); border-radius:8px; padding:18px;
+    min-height:340px; display:flex; align-items:center; justify-content:center;
+  }
+  .palette {
+    display:flex; gap:10px; justify-content:center; margin-bottom:16px; padding-bottom:16px;
+    border-bottom:1px dashed var(--gray-line);
+  }
+  .swatch {
+    width:38px; height:38px; border-radius:50%; border:2px solid transparent; cursor:pointer;
+    transition:transform .1s,border-color .1s; position:relative;
+  }
+  .swatch.active { border-color:var(--navy-deep); transform:scale(1.08); }
+  .swatch.eraser { background:var(--white); border:1.5px dashed var(--gray-soft); }
+  .swatch.eraser.active { border-color:var(--navy-deep); border-style:solid; }
+  .swatch.eraser::after { content:'×'; position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; color:var(--gray-soft); font-size:22px; font-weight:700; }
+  .toolbar { margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; }
+  .btn {
+    background:var(--white); color:var(--navy); border:1px solid var(--gray-line); border-radius:8px;
+    padding:10px 18px; font-size:14px; font-weight:600; transition:all .15s;
+  }
+  .btn:hover { border-color:var(--navy); background:var(--navy-pale); }
+  .btn-solid { background:var(--navy); color:var(--white); border-color:var(--navy); }
+  .btn-solid:hover { background:var(--navy-deep); }
+  .btn-ghost { background:transparent; border-color:transparent; color:var(--gray-text); }
+  .btn-ghost:hover { color:var(--navy); background:var(--gray-bg); }
+
+  .gallery-item {
+    background:var(--gray-bg); border:1px solid var(--gray-line); border-radius:6px;
+    aspect-ratio:1; overflow:hidden; position:relative; cursor:pointer; transition:border-color .1s;
+  }
+  .gallery-item:hover { border-color:var(--navy-soft); }
+  .gallery-item svg { width:100%; height:100%; display:block; }
+  .gallery-item .gi-del {
+    position:absolute; top:2px; right:2px; background:rgba(255,255,255,.95);
+    border:1px solid var(--gray-line); border-radius:50%; width:22px; height:22px; display:flex;
+    align-items:center; justify-content:center; font-size:13px; line-height:1; color:var(--gray-text);
+    opacity:0; transition:opacity .15s; padding:0;
+  }
+  .gallery-item:hover .gi-del { opacity:1; }
+  @media (hover:none){ .gallery-item .gi-del { opacity:1; width:26px; height:26px; } }
+
+  svg.stage { display:block; max-width:100%; height:auto; }
+  .cell { fill:var(--white); stroke:var(--gray-deep); stroke-width:1.5; cursor:pointer; transition:fill .12s; }
+  .cell:hover { stroke-width:2; }
+  .cell-num { font-size:18px; font-weight:800; fill:var(--gray-soft); pointer-events:none;
+    text-anchor:middle; dominant-baseline:central; }
+  .point-ring { fill:var(--white); stroke:var(--navy); stroke-width:2; cursor:pointer; transition:r .1s,fill .1s; }
+  .point-ring:hover { r:11; }
+  .point-ring.selected { fill:var(--navy); }
+  .edge { stroke:var(--navy); stroke-width:2.5; stroke-linecap:round; fill:none; pointer-events:none; }
+  .guide { stroke:var(--gray-line); stroke-width:1.5; stroke-dasharray:4 4; pointer-events:none; }
+
+  .toast-wrap { position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:100;
+    display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .toast { background:var(--navy-deep); color:var(--white); padding:12px 22px; border-radius:9px;
+    font-size:14px; font-weight:600; box-shadow:0 6px 20px rgba(15,38,77,.25); animation:tin .22s ease-out; }
+  .toast.warn { background:var(--warn); }
+  .toast.ok { background:var(--ok); }
+  @keyframes tin { from{ transform:translateY(-12px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+</style>
+</head>
+<body>
+
+<header id="topBar" style="display:none;">
+  <div class="brand">경우의 수 과제</div>
+  <button class="btn-icon" id="topNavBtn">← 과제 목록</button>
+</header>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<main id="app"></main>
+
+<script>
+// =====================================================================
+//  GEOMETRY HELPERS
+// =====================================================================
+const COLORS = ['#D27365','#5577AA','#E0B048','#6E9268'];
+const CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
+
+function gridCellsLayout(rows, cols, sz, x0=20, y0=20){
+  const cells=[];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++)
+    cells.push({ id:`r${r}c${c}`, x:x0+c*sz, y:y0+r*sz, w:sz, h:sz, row:r, col:c });
+  return cells;
+}
+function gridAdjacency(cells){
+  const adj=[];
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++){
+    const a=cells[i], b=cells[j];
+    if((a.row===b.row && Math.abs(a.col-b.col)===1) ||
+       (a.col===b.col && Math.abs(a.row-b.row)===1)) adj.push([a.id,b.id]);
+  }
+  return adj;
+}
+
+const FLAG_CELLS   = gridCellsLayout(1,3,90,60,90);
+const WINDOW_CELLS = gridCellsLayout(2,2,95,90,45);
+
+// =====================================================================
+//  PROBLEM DEFINITIONS  (the 4 assignment tasks)
+// =====================================================================
+const PROBLEMS = [
+  {
+    id:1, type:'color', tag:'색칠 · 곱', tagFull:'색칠 시리즈',
+    title:'과제 1 — 깃발 3칸',
+    cond:'일렬로 붙은 세 칸짜리 깃발을 빨강·파랑·노랑 세 가지 색으로 칠한다. 단, <b>이웃한 칸은 반드시 서로 다른 색</b>이어야 한다.',
+    steps:[
+      '화면에서 칸을 직접 칠하며 <b>가능한 색칠 방법을 빠짐없이</b> 찾아 \'찾은 경우\'에 저장하라.',
+      '가능한 방법은 모두 몇 가지인가?',
+      '첫 칸 → 둘째 칸 → 셋째 칸 순서로 칠할 때, 각 칸에서 색을 <b>몇 가지씩</b> 고를 수 있었는가? 그 수들로 답을 <b>곱셈식 하나</b>로 나타낼 수 있는가?',
+    ],
+    submit:'\'찾은 경우\' 갤러리 화면을 캡처하고, <b>총 가짓수</b>와 (3)의 <b>곱셈식</b>을 함께 제출.',
+    hint:null,
+    cells:FLAG_CELLS, adjacency:gridAdjacency(FLAG_CELLS),
+    paletteSize:3, numbered:false, viewBox:'0 0 380 280',
+  },
+  {
+    id:2, type:'color', tag:'색칠 · 합', tagFull:'색칠 시리즈',
+    title:'과제 2 — 2×2 창문',
+    cond:'2×2 창문의 네 칸(①②③④)을 <b>최대 네 가지 색</b>으로 칠한다. 이웃한 칸은 서로 다른 색이어야 한다.',
+    steps:[
+      '여러 가지로 직접 칠해 보라. 곧 경우가 매우 많아 전부 세기 어렵다는 것을 느낄 것이다.',
+      '깃발처럼 \'첫 칸 × 둘째 칸 × …\' <b>한 줄 곱셈</b>으로 셀 수 있는가? <b>왜 안 되는가?</b> (칸들이 어떻게 맞닿아 있는지 보라.)',
+    ],
+    submit:'<b>총 가짓수</b>와, 경우를 어떻게 나누어 더했는지(힌트 참고)에 대한 설명을 제출.',
+    hint:'대각선으로 마주 본 두 칸 <b>②와 ③</b>에 주목하라. ②와 ③이 <b>같은 색인 경우</b>와 <b>다른 색인 경우</b>로 나누어 각각 세고, 그 둘을 <b>더해</b> 보라. (같은 색 36가지 + 다른 색 48가지 = 84가지)',
+    cells:WINDOW_CELLS, adjacency:gridAdjacency(WINDOW_CELLS),
+    paletteSize:4, numbered:true, viewBox:'0 0 380 280',
+  },
+  {
+    id:3, type:'points', tag:'점 연결 · 합', tagFull:'점 연결 시리즈',
+    title:'과제 3 — 평행선 위 3·3점 삼각형',
+    cond:'두 평행선 위에 점이 <b>3개씩, 모두 6개</b> 찍혀 있다. 이 중 3점을 이어 삼각형을 만든다. (한 직선 위의 세 점은 삼각형이 되지 않는다.)',
+    steps:[
+      '직접 점을 이어 <b>만들 수 있는 삼각형을 빠짐없이</b> 찾아 저장하라.',
+      '만들 수 있는 삼각형은 모두 몇 개인가?',
+    ],
+    submit:'갤러리 화면 캡처 + <b>총 개수</b> + 경우를 어떻게 나누어 세었는지(힌트 참고) 설명을 제출.',
+    hint:'삼각형이 되려면 한 평행선에서 <b>2점</b>, 다른 평행선에서 <b>1점</b>을 골라야 한다. <b>\'윗줄 2 + 아랫줄 1\'</b>인 경우와 <b>\'윗줄 1 + 아랫줄 2\'</b>인 경우로 나누어 각각 세고 <b>더하라</b>. (9 + 9 = 18)',
+    points:[
+      {x:60,y:80},{x:200,y:80},{x:340,y:80},
+      {x:60,y:260},{x:200,y:260},{x:340,y:260},
+    ],
+    guides:[[40,80,360,80],[40,260,360,260]],
+    selectCount:3, viewBox:'0 0 400 340',
+  },
+  {
+    id:4, type:'points', tag:'점 연결 · 전체−빼기', tagFull:'점 연결 시리즈',
+    title:'과제 4 — 평행사변형 위 10점 삼각형',
+    cond:'평행사변형의 네 변 위에 점이 <b>모두 10개</b> 있다(그림 참고). 이 중 3점을 이어 삼각형을 만든다. <span style="color:var(--gray-text)">(교과서 115쪽 8번)</span>',
+    steps:[
+      '직접 몇 개 만들어 보라. 경우가 매우 많아 전부 세기는 어렵다.',
+      '10개의 점에서 3점을 고르는 경우는 모두 몇 가지인가?',
+    ],
+    submit:'<b>총 가짓수</b>와, 전체에서 무엇을 어떻게 빼서 구했는지(힌트 참고) 계산 과정을 제출.',
+    hint:'먼저 <b>전체(₁₀C₃ = 120가지)</b>를 구하라. 그중 <b>삼각형이 되지 않는 것</b>(한 변 위에 일직선으로 놓인 세 점)을 빼면 된다. 각 변마다 점을 직접 이어 보며 일직선이 되는 경우를 찾아 세어라. (120 − 10 = 110)',
+    points:[
+      {x:90,y:60},{x:210,y:60},{x:330,y:60},
+      {x:360,y:140},{x:390,y:220},
+      {x:420,y:300},{x:300,y:300},{x:180,y:300},
+      {x:150,y:220},{x:120,y:140},
+    ],
+    guides:[
+      [90,60,330,60],[420,300,180,300],[330,60,420,300],[90,60,180,300],
+    ],
+    selectCount:3, viewBox:'0 0 500 360',
+  },
+];
+
+// =====================================================================
+//  STATE
+// =====================================================================
+const STATE_KEY='assign_state_v1';
+let state = loadState() || { screen:'home', currentIdx:-1, galleries:{} };
+if(!state.galleries) state.galleries={};
+migrateGalleries();
+
+function makeId(p){ return p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6); }
+function migrateGalleries(){
+  Object.keys(state.galleries).forEach(pid=>{
+    state.galleries[pid]=(state.galleries[pid]||[]).map(c=>
+      (c && typeof c==='object' && 'value' in c) ? {id:c.id||makeId('c'), value:c.value} : {id:makeId('c'), value:c});
+  });
+}
+function loadState(){ try{ return JSON.parse(localStorage.getItem(STATE_KEY)); }catch(e){ return null; } }
+function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+// =====================================================================
+//  ROUTER
+// =====================================================================
+const app=document.getElementById('app');
+const topBar=document.getElementById('topBar');
+
+function render(){
+  if(state.screen==='problem' && state.currentIdx>=0 && PROBLEMS[state.currentIdx]){
+    topBar.style.display='flex';
+    document.getElementById('topNavBtn').onclick=goHome;
+    renderProblem(PROBLEMS[state.currentIdx]);
+  } else {
+    topBar.style.display='none';
+    renderHome();
+  }
+}
+function goHome(){ state.screen='home'; state.currentIdx=-1; save(); render(); }
+function openProblem(idx){ state.screen='problem'; state.currentIdx=idx; save(); render(); }
+
+// =====================================================================
+//  HOME
+// =====================================================================
+function renderHome(){
+  const cards = PROBLEMS.map((p,idx)=>{
+    const count=(state.galleries[p.id]||[]).length;
+    return `
+      <div class="card" data-idx="${idx}">
+        <div class="num">과제 ${p.id} · ${p.tag}</div>
+        <div class="ttl">${p.title.replace(/^과제 \d+ — /,'')}</div>
+        <div class="meta">${stripTags(p.cond).slice(0,46)}…</div>
+        <div class="foot">
+          <span class="found">${count>0?`찾은 경우 <b>${count}</b>개`:'들어가기'}</span>
+          <span class="arrow">→</span>
+        </div>
+      </div>`;
+  }).join('');
+  app.innerHTML=`
+    <div class="container">
+      <div class="home-head">
+        <div class="eyebrow">경우의 수 · 직접 세보는 과제</div>
+        <h2>네 개의 과제</h2>
+        <p>아래 과제를 화면에서 <b>직접 색칠하고 점을 이어</b> 풀어 보세요. 답을 공식으로 바로 구하기보다,
+        가능한 경우를 직접 만들어 보며 <b>언제 곱하고(곱의 법칙) 언제 더하는지(합의 법칙)</b>,
+        그리고 <b>전체에서 빼는</b> 셈이 왜 필요한지 스스로 발견하는 것이 목표입니다.</p>
+      </div>
+      <div class="grid">${cards}</div>
+    </div>`;
+  document.querySelectorAll('.card').forEach(c=>
+    c.addEventListener('click', ()=>openProblem(parseInt(c.dataset.idx))));
+}
+
+// =====================================================================
+//  PROBLEM PAGE
+// =====================================================================
+function renderProblem(p){
+  const stepsHtml = p.steps.map((s,i)=>`<li>${s}</li>`).join('');
+  const hintHtml = p.hint ? `
+    <div class="hint-box">
+      <button class="hint-toggle" id="hintToggle">💡 막히면 힌트 보기</button>
+      <div class="hint-body" id="hintBody">${p.hint}</div>
+    </div>` : '';
+
+  app.innerHTML=`
+    <div class="container">
+      <div class="problem-head">
+        <div class="problem-tag">${p.tagFull}</div>
+        <div class="problem-progress">과제 <b>${p.id}</b> / 4</div>
+      </div>
+      <h2 class="problem-title">${p.title}</h2>
+      <div class="problem-desc">
+        <span class="cond">${p.cond}</span>
+        <ol>${stepsHtml}</ol>
+        <div class="submit">📤 <b>제출</b> — ${p.submit}</div>
+      </div>
+      ${hintHtml}
+      <div class="workspace">
+        <div class="canvas-card">
+          ${p.type==='color'?renderPaletteHTML(p):''}
+          <div class="canvas-stage" id="stage"></div>
+          <div class="toolbar">
+            <button class="btn" onclick="clearStage()">🗙 지우기</button>
+            <button class="btn btn-solid" onclick="saveAttempt()">＋ 이 경우 저장</button>
+            <span style="flex:1"></span>
+            <button class="btn btn-ghost" onclick="undoAttempt()">↶ 되돌리기</button>
+          </div>
+        </div>
+        <div class="gallery-card">
+          <div class="gallery-head">
+            <div class="gallery-title">찾은 경우</div>
+            <div class="gallery-count" id="galleryCount">0<span class="of"> 개</span></div>
+          </div>
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </div>
+    </div>`;
+
+  if(p.hint){
+    const tg=document.getElementById('hintToggle'), bd=document.getElementById('hintBody');
+    tg.addEventListener('click', ()=>{
+      const open=bd.classList.toggle('open');
+      tg.textContent = open ? '💡 힌트 접기' : '💡 막히면 힌트 보기';
+    });
+  }
+  mountStage(p);
+  renderGallery(p);
+}
+
+function renderPaletteHTML(p){
+  const h=['<div class="palette">'];
+  for(let i=0;i<p.paletteSize;i++)
+    h.push(`<div class="swatch ${i===0?'active':''}" data-color="${i}" style="background:${COLORS[i]}"></div>`);
+  h.push('<div class="swatch eraser" data-color="-1"></div></div>');
+  return h.join('');
+}
+
+// =====================================================================
+//  STAGE
+// =====================================================================
+let currentStage=null;
+
+function mountStage(p){
+  const stage=document.getElementById('stage');
+  if(p.type==='color'){
+    mountColorStage(p,stage);
+    document.querySelectorAll('.swatch').forEach(sw=>{
+      sw.addEventListener('click', ()=>{
+        document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+        sw.classList.add('active');
+        currentStage.selectedColor=parseInt(sw.dataset.color);
+      });
+    });
+  } else mountPointsStage(p,stage);
+}
+
+function svgNS(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs) el.setAttribute(k,attrs[k]);
+  return el;
+}
+
+function mountColorStage(p,stage){
+  const cellMap={};
+  const svg=svgNS('svg',{class:'stage',viewBox:p.viewBox});
+  p.cells.forEach((c,i)=>{
+    const r=svgNS('rect',{x:c.x,y:c.y,width:c.w,height:c.h,class:'cell','data-cell-id':c.id,rx:4});
+    svg.appendChild(r);
+    if(p.numbered){
+      const t=svgNS('text',{x:c.x+c.w/2,y:c.y+c.h/2,class:'cell-num'});
+      t.textContent=CIRCLED[i];
+      svg.appendChild(t);
+    }
+    cellMap[c.id]={rect:r,color:-1};
+  });
+  stage.innerHTML=''; stage.appendChild(svg);
+
+  function paintCell(id,ci){
+    cellMap[id].color=ci;
+    cellMap[id].rect.style.fill = ci<0 ? '' : COLORS[ci];
+  }
+  currentStage={
+    kind:'color', problem:p, selectedColor:0,
+    getState(){ const o={}; Object.keys(cellMap).forEach(id=>o[id]=cellMap[id].color); return o; },
+    setState(s){ Object.keys(s).forEach(id=>paintCell(id,s[id])); },
+    clear(){ Object.keys(cellMap).forEach(id=>paintCell(id,-1)); },
+  };
+  svg.addEventListener('click', e=>{
+    const id=e.target.getAttribute('data-cell-id');
+    if(!id) return;
+    paintCell(id,currentStage.selectedColor);
+  });
+}
+
+function mountPointsStage(p,stage){
+  const svg=svgNS('svg',{class:'stage',viewBox:p.viewBox});
+  (p.guides||[]).forEach(g=> svg.appendChild(svgNS('line',{x1:g[0],y1:g[1],x2:g[2],y2:g[3],class:'guide'})));
+  const edgesG=svgNS('g',{}); svg.appendChild(edgesG);
+  const pointEls=p.points.map((pt,idx)=>{
+    const c=svgNS('circle',{cx:pt.x,cy:pt.y,r:9,class:'point-ring','data-pt':idx});
+    svg.appendChild(c); return c;
+  });
+  stage.innerHTML=''; stage.appendChild(svg);
+
+  let selected=[];
+  function redrawEdges(){
+    while(edgesG.firstChild) edgesG.removeChild(edgesG.firstChild);
+    if(selected.length<2) return;
+    if(selected.length===2){
+      const a=p.points[selected[0]], b=p.points[selected[1]];
+      edgesG.appendChild(svgNS('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'edge'})); return;
+    }
+    let pts=selected.map(i=>p.points[i]);
+    if(pts.length>=4) pts=orderForPolygon(pts);
+    for(let i=0;i<pts.length;i++){
+      const a=pts[i], b=pts[(i+1)%pts.length];
+      edgesG.appendChild(svgNS('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'edge'}));
+    }
+  }
+  function refreshPoints(){
+    pointEls.forEach((el,idx)=> el.classList.toggle('selected', selected.includes(idx)));
+  }
+  svg.addEventListener('click', e=>{
+    const s=e.target.getAttribute('data-pt');
+    if(s===null) return;
+    const idx=parseInt(s), i=selected.indexOf(idx);
+    if(i>=0) selected.splice(i,1);
+    else { if(selected.length>=p.selectCount) selected.shift(); selected.push(idx); }
+    redrawEdges(); refreshPoints();
+  });
+  currentStage={
+    kind:'points', problem:p,
+    getState(){ return [...selected]; },
+    setState(arr){ selected=[...arr]; redrawEdges(); refreshPoints(); },
+    clear(){ selected=[]; redrawEdges(); refreshPoints(); },
+  };
+}
+
+function orderForPolygon(pts){
+  const cx=pts.reduce((s,p)=>s+p.x,0)/pts.length;
+  const cy=pts.reduce((s,p)=>s+p.y,0)/pts.length;
+  return [...pts].sort((a,b)=> Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
+}
+
+// =====================================================================
+//  ACTIONS + VALIDATION
+// =====================================================================
+function clearStage(){ if(currentStage) currentStage.clear(); }
+
+function saveAttempt(){
+  if(!currentStage) return;
+  const p=currentStage.problem, value=currentStage.getState();
+  const v=validateAttempt(p,value);
+  if(!v.ok){ toast(v.msg,'warn'); return; }
+  const g=state.galleries[p.id]||[];
+  if(g.some(c=>sameAttempt(c.value,value))){ toast('이미 같은 경우가 있어요','warn'); return; }
+  g.push({id:makeId('c'),value});
+  state.galleries[p.id]=g; save();
+  toast('저장됨','ok'); renderGallery(p);
+}
+function undoAttempt(){
+  const p=currentStage.problem, g=state.galleries[p.id]||[];
+  if(!g.length){ toast('되돌릴 경우가 없어요','warn'); return; }
+  g.pop(); state.galleries[p.id]=g; save(); renderGallery(p);
+}
+function validateAttempt(p,s){
+  if(p.type==='color'){
+    if(!p.cells.every(c=>s[c.id]>=0)) return {ok:false,msg:'모든 칸을 색칠해 주세요'};
+    for(const [a,b] of p.adjacency) if(s[a]===s[b]) return {ok:false,msg:'이웃한 칸의 색이 같아요'};
+    return {ok:true};
+  }
+  if(p.type==='points'){
+    if(s.length!==p.selectCount) return {ok:false,msg:`점을 정확히 ${p.selectCount}개 골라주세요`};
+    const [a,b,c]=s.map(i=>p.points[i]);
+    const cross=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    if(Math.abs(cross)<0.01) return {ok:false,msg:'세 점이 한 직선 위에 있어요 (삼각형이 안 돼요)'};
+    return {ok:true};
+  }
+  return {ok:true};
+}
+function sameAttempt(a,b){
+  if(Array.isArray(a)&&Array.isArray(b))
+    return [...a].sort((x,y)=>x-y).join(',')===[...b].sort((x,y)=>x-y).join(',');
+  if(typeof a==='object'&&typeof b==='object')
+    return Object.keys(a).every(k=>a[k]===b[k]);
+  return false;
+}
+
+// =====================================================================
+//  GALLERY
+// =====================================================================
+function renderGallery(p){
+  const grid=document.getElementById('galleryGrid'), count=document.getElementById('galleryCount');
+  if(!grid) return;
+  const g=state.galleries[p.id]||[];
+  if(count) count.innerHTML=`${g.length}<span class="of"> 개</span>`;
+  grid.innerHTML='';
+  if(!g.length){ grid.innerHTML=`<div class="gallery-empty">아직 찾은<br>경우가 없어요.</div>`; return; }
+  g.forEach(c=>{
+    const item=document.createElement('div'); item.className='gallery-item';
+    item.appendChild(renderThumbnail(p,c.value));
+    const del=document.createElement('button'); del.className='gi-del'; del.textContent='×'; del.title='삭제';
+    del.onclick=e=>{ e.stopPropagation(); state.galleries[p.id]=g.filter(x=>x.id!==c.id); save(); renderGallery(p); };
+    item.appendChild(del);
+    item.onclick=()=>{ if(currentStage) currentStage.setState(c.value); };
+    grid.appendChild(item);
+  });
+}
+function renderThumbnail(p,s){
+  const svg=svgNS('svg',{viewBox:p.viewBox});
+  if(p.type==='color'){
+    p.cells.forEach(c=> svg.appendChild(svgNS('rect',{x:c.x,y:c.y,width:c.w,height:c.h,rx:3,
+      stroke:'#888','stroke-width':'1', fill:s[c.id]>=0?COLORS[s[c.id]]:'#fff'})));
+  } else {
+    (p.guides||[]).forEach(g=> svg.appendChild(svgNS('line',{x1:g[0],y1:g[1],x2:g[2],y2:g[3],
+      stroke:'#ddd','stroke-width':'1','stroke-dasharray':'3 3'})));
+    if(s.length>=3){
+      let pts=s.map(i=>p.points[i]);
+      if(pts.length>=4) pts=orderForPolygon(pts);
+      for(let i=0;i<pts.length;i++){ const a=pts[i],b=pts[(i+1)%pts.length];
+        svg.appendChild(svgNS('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#1B3D6F','stroke-width':'2'})); }
+    } else if(s.length===2){ const a=p.points[s[0]],b=p.points[s[1]];
+      svg.appendChild(svgNS('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#1B3D6F','stroke-width':'2'})); }
+    p.points.forEach((pt,idx)=> svg.appendChild(svgNS('circle',{cx:pt.x,cy:pt.y,r:6,
+      fill:s.includes(idx)?'#1B3D6F':'#fff', stroke:'#1B3D6F','stroke-width':'1.5'})));
+  }
+  return svg;
+}
+
+// =====================================================================
+//  UTIL
+// =====================================================================
+function toast(text,kind=''){
+  const t=document.createElement('div'); t.className='toast '+kind; t.textContent=text;
+  document.getElementById('toastWrap').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .25s'; },1500);
+  setTimeout(()=>t.remove(),1900);
+}
+function stripTags(s){ return (s||'').replace(/<[^>]*>/g,''); }
+
+render();
+</script>
+</body>
+</html>
